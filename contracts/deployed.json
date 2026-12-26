@@ -1,0 +1,38 @@
+{
+ "PoseidonT3": {
+  "address": "0x212b06760563eae4b507b55c629aff30269e0e6e",
+  "tx": "0x5e4d0a2cf27d2ce9bc8c69cee921e618e2f96720aa8df0e51b925b8585946a40",
+  "block": 146904415
+ },
+ "PoseidonT4": {
+  "address": "0x1ac063e970cee70890a085f6bd738c471bce8cb0",
+  "tx": "0xd13b3bb9e111db2df95e66f2e4c6d1108d89d43dd2aad9b03a3fd0db6b144622",
+  "block": 146904469
+ },
+ "RelationsLib": {
+  "address": "0xf5981e2a6ee731ee480dc0d4f319b1769a100c06",
+  "tx": "0xcb4536e646a694533331e2d25a28abcebb365763979d9dd3a03b53e03e48ed43",
+  "block": 146904548
+ },
+ "ZKTranscriptLib": {
+  "address": "0x74b5de3899ef296c636cdf34ea2abc3cfc672160",
+  "tx": "0x9da7b46ed28f0c7626b591a6aa6eb5aea303dd8acbde278564197a8da08fc340",
+  "block": 146904620
+ },
+ "SroneSpendVerifier": {
+  "address": "0x528a6dcd386a5d7aa1ba9327d1121d2c47e6236d",
+  "tx": "0x281afe9b663f9933025469d4e675f2ac392bd74ea1c203466175adeffb7c37c6",
+  "block": 146904678
+ },
+ "SroneVault": {
+  "address": "0x6a8b86b0ea7cc661877024dfc29c9daf68d2ac55",
+  "tx": "0xd17625008c7005caf13e5b4437c12df4ffd7016183741ea336c7d0d74f242de3",
+  "block": 146904736
+ },
+ "setup": {
+  "owner": "0x960b73a53EB0Bb332ad5A9af5C3dC04FFA8201E7",
+  "team": [
+   "0xF25012ff103800c4cB6545D67DB36ff624c93527"
+  ]
+ }
+}
