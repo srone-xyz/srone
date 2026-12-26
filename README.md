@@ -138,7 +138,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$SRONE is the SRONE token on Robinhood Chain. Contract address: `0xa746edaf2a83d9b46705a1284e3b00ec048f4da9`, also shown on https://srone.xyz. Any other address is not ours. It has no promised value. Its features (advanced alerts, extra agent slots, automatic strategies) are a Concept: none exists yet. The vault works the same without the token.
+$SRONE is the SRONE token on Robinhood Chain. Contract address: `0xa746edaf2a83d9b46705a1284e3b00ec048f4da9`, also shown on https://srone.xyz. Any other address is not ours. 28,317,601 $SRONE (2.83% of the supply) are in HoodLock lock 872 until 9 January 2027, 08:13 UTC: https://hoodlock.tech/proof/lock/872. It has no promised value. Its features (advanced alerts, extra agent slots, automatic strategies) are a Concept: none exists yet. The vault works the same without the token.
 
 ## Deploy your own
 

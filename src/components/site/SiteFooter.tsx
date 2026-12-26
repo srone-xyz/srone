@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GlassWord } from "@/components/site/GlassWord";
-import { BRAND, hasGithub } from "@/config/brand";
+import { BRAND, LOCK, hasGithub } from "@/config/brand";
 import { CTA, FOOT } from "@/config/nav";
 
 export function SiteFooter() {
@@ -18,6 +18,7 @@ export function SiteFooter() {
           {FOOT.map((f) => <Link key={f.href} href={f.href}>{f.label}</Link>)}
           {BRAND.hasX ? <a href={BRAND.x} target="_blank" rel="noreferrer">X</a> : null}
           {hasGithub ? <a href={BRAND.github} target="_blank" rel="noreferrer">GitHub</a> : null}
+          {LOCK.live ? <a href={LOCK.proof} target="_blank" rel="noreferrer" data-testid="footer-lock">Token lock proof</a> : null}
         </nav>
         <p>Experimental software on Robinhood Chain. Not made or endorsed by Robinhood.</p>
       </div>

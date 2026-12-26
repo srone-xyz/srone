@@ -1,4 +1,4 @@
-import { BRAND, CHAIN, TOKEN } from "@/config/brand";
+import { BRAND, CHAIN, LOCK, TOKEN } from "@/config/brand";
 import { POWERS, VAULT_ADDRESS } from "@/config/contracts";
 import { PAGES } from "@/config/nav";
 import { HIDES, LIMITS_TRUTH, NO_FEE, PRIVACY_LIMITS, RISK, STATUS, TOKEN_FEATURES } from "@/lib/copy";
@@ -17,7 +17,7 @@ ${NO_FEE}
 
 - Chain: ${CHAIN.name} (id ${CHAIN.id})
 - Vault: ${VAULT_ADDRESS || "not deployed"}
-- ${BRAND.symbol} token: ${TOKEN.isLive ? BRAND.ca : "not launched, no address yet"}
+- ${BRAND.symbol} token: ${TOKEN.isLive ? BRAND.ca : "not launched, no address yet"}${LOCK.live ? `\n- Token lock: ${LOCK.amount} ${BRAND.symbol} (${LOCK.share} of the supply) until ${LOCK.until}, ${LOCK.proof}` : ""}
 
 ## What stays visible
 ${PRIVACY_LIMITS.map((p) => `- ${p.title}: ${p.body}`).join("\n")}
