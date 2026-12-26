@@ -3,7 +3,7 @@
 // explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not launched yet".
 
 /** Contract address of the $SRONE token on Robinhood Chain. Any value that is not an address reads as "not launched yet". */
-const CA: string = "TBA";
+const CA: string = "0xa746edaf2a83d9b46705a1284e3b00ec048f4da9";
 
 /** True once the domain serves this site. While false, pages carry noindex. */
 export const DOMAIN_LIVE: boolean = true;
