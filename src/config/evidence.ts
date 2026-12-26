@@ -9,7 +9,7 @@ export const RUN: { what: string; result: string; how: string }[] = [
   { what: "The site in a browser", result: "41 of 41 passed: key file, deposit, buy, sell, shared exit, a relayer whose answer is lost, leaving without the relayer, recovery from the file", how: "npm run e2e" },
   { what: "The relayer under load", result: "24 of 24 passed on a copy of the chain: 50 requests at once, a gap in the numbers, a stuck transaction, a gas price jump, a restart, transactions that fail on the chain, the daily limit. In each case withdrawals with an ordinary wallet kept working", how: "npx tsx --conditions=react-server scripts/relayer-load.mts" },
   { what: "People who make the relayer pay", result: "9 of 9 passed: at most 4 failures a day for a visitor, 20 for a network block, waiting places included, two tries for a shared exit, and never more than the daily limit", how: "PART=abuse npx tsx --conditions=react-server scripts/relayer-load.mts" },
-  { what: "Site code", result: "132 of 132 tests passed", how: "npm test" },
+  { what: "Site code", result: "137 of 137 tests passed", how: "npm test" },
   { what: "Deployment on the copy", result: "41 of 41 checks passed; a false owner was noticed", how: "npm run verify-deployment" },
   { what: "Deployment on the real chain", result: "All checks passed: the six contracts are exactly the code in this repository, with the limits shown on this site", how: "npm run verify-deployment" },
 ];

@@ -6,10 +6,11 @@ import { ErrorNote, TxLink } from "@/components/app/parts";
 import { usePoll } from "@/components/app/hooks";
 import { explorerAddress, isAddress, shortAddress } from "@/config/brand";
 import { compact } from "@/lib/amount";
-import { hoursOf } from "@/lib/exposurerules";
+import { ShareCard } from "@/components/app/ShareCard";
+import { dayOf, summary, takeHanded, type Deal } from "@/lib/deals";
 import type { Apart, Exposure, Move, Trade } from "@/lib/server/exposure";
 
-type Found = { address: string; first: NonNullable<Exposure["first"]>; moves: Move[]; apart: Apart[]; trades: Trade[]; from: number; to: number; done: number; cut: boolean; apartTotal: number; left: Exposure["left"]; partial: boolean; unverified: Apart[]; unverifiedTotal: number };
+export type Found = { address: string; first: NonNullable<Exposure["first"]>; moves: Move[]; apart: Apart[]; trades: Trade[]; from: number; to: number; done: number; cut: boolean; apartTotal: number; left: Exposure["left"]; partial: boolean; unverified: Apart[]; unverifiedTotal: number };
 type Examples = { steps: number; looking: boolean; examples: { address: string; symbol: string; tx: string }[] };
 
 const grow = (f: Found | null, j: Exposure, step: number): Found =>
@@ -67,8 +68,8 @@ export function useExposure() {
   return { found, busy, error, wait, check, steps, examples: list.data?.examples ?? [], looking: list.data?.looking ?? !list.error };
 }
 
-export function ExposureForm({ x, light = false, id }: { x: ReturnType<typeof useExposure>; light?: boolean; id: string }) {
-  const [text, setText] = useState("");
+export function ExposureForm({ x, light = false, id, start = "" }: { x: ReturnType<typeof useExposure>; light?: boolean; id: string; start?: string }) {
+  const [text, setText] = useState(start);
   return (
     <div className={`sv-ask ${light ? "light" : ""}`}>
       <form onSubmit={(e) => { e.preventDefault(); void x.check(text); }}>
@@ -90,13 +91,21 @@ export function ExposureForm({ x, light = false, id }: { x: ReturnType<typeof us
 /** Most lines in one list. The heading says when there are more. */
 const LIST = 200;
 const amountOf = (x: { amount: string | null; symbol: string }) => (x.amount === null ? `an unknown amount of ${x.symbol}` : `${compact(Number(x.amount))} ${x.symbol}`);
-export const tradedTokens = (f: Found) => new Set(f.trades.map((t) => t.token)).size;
+const VERB = { buy: "Bought", sell: "Sold", swap: "Swapped" } as const;
+function DealLine({ d }: { d: Deal }) {
+  return (
+    <li>
+      <span><b className={d.kind === "buy" ? "sv-up" : d.kind === "sell" ? "sv-down" : ""}>{VERB[d.kind]}</b> {amountOf(d.main)}{d.against ? <> for {amountOf(d.against)}</> : null}{d.against ? null : <small>{d.eth ? `${Number(d.eth).toPrecision(3)} ETH went with it` : "for an amount in the transaction"}</small>}</span>
+      <span className="whitespace-nowrap text-right">{clockUtc(d.time)}<small><TxLink hash={d.tx} /></small></span>
+    </li>
+  );
+}
 
 export function ExposureReport({ x }: { x: ReturnType<typeof useExposure> }) {
   const f = x.found;
   if (!f) return null;
-  const whole = f.done === x.steps;
-  const hours = hoursOf(f.moves.map((m) => m.time), { from: f.from, to: f.to, whole, cut: f.cut });
+  const day = dayOf(f, f.done === x.steps);
+  const { hours, deals } = day;
   const max = Math.max(1, ...(hours ?? []));
   const partners = new Map<string, number>();
   for (const m of f.moves) partners.set(m.other, (partners.get(m.other) ?? 0) + 1);
@@ -105,7 +114,6 @@ export function ExposureReport({ x }: { x: ReturnType<typeof useExposure> }) {
   // Six quiet hours in a row, once a full day has been read and there is enough to see.
   let quiet = -1;
   if (hours && f.moves.length >= 20) for (let h = 0; h < 24 && quiet < 0; h++) if ([0, 1, 2, 3, 4, 5].every((k) => hours[(h + k) % 24] === 0)) quiet = h;
-  const hoursRead = Math.round((f.to - f.from) / 3600);
   return (
     <>
     {f.cut ? <p className="sv-note warn mt-6" role="status" data-testid="exposure-cut">This wallet does too much for a full reading. Only the newest part of each period is shown, so every number below is a minimum.{f.left.own ? ` Left out: ${f.left.own} older ${f.left.own === 1 ? "transaction" : "transactions"} of its own.` : ""}{f.left.big ? ` Too large to read: ${f.left.big}.` : ""}{f.partial ? " This report is partial: the check stopped at its limit of requests." : ""}</p> : null}
@@ -114,17 +122,19 @@ export function ExposureReport({ x }: { x: ReturnType<typeof useExposure> }) {
         <div className="sv-card ink">
           <span className="sv-lab">Everybody can read this about</span>
           <a className="sv-hash sv-link" href={explorerAddress(f.address)} target="_blank" rel="noreferrer">{f.address}</a>
+          <p className="mt-4 font-display text-[22px] font-semibold leading-tight tracking-tight" data-testid="summary">{summary(day)}{x.busy ? " Still reading…" : ""}</p>
           <div className="mt-4">
             <div className="sv-kv"><span>Holds right now</span><span>{Number(f.first.balance).toPrecision(4)} ETH</span></div>
             <div className="sv-kv"><span>Transactions ever sent</span><span>{f.first.sent.toLocaleString("en-US")}</span></div>
             <div className="sv-kv"><span>Kind</span><span>{f.first.contract ? "Contract" : "Ordinary wallet"}</span></div>
-            <div className="sv-kv"><span>Time read</span><span>last {hoursRead} h</span></div>
+            <div className="sv-kv"><span>Time read</span><span>last {day.hoursRead} h</span></div>
             <div className="sv-kv"><span>Its own token movements</span><span data-testid="moves">{f.moves.length}{f.cut ? "+" : ""}</span></div>
             <div className="sv-kv"><span>ETH sent with buys</span><span>{spent ? spent.toPrecision(3) : "0"}{f.cut && spent ? "+" : ""}</span></div>
             <div className="sv-kv"><span>Reported by others, not counted</span><span data-testid="apart">{f.apartTotal}{f.cut ? "+" : ""}</span></div>
             {f.unverifiedTotal ? <div className="sv-kv"><span>Not verified, not counted</span><span data-testid="unverified">{f.unverifiedTotal}</span></div> : null}
           </div>
         </div>
+        {!x.busy && f.moves.length ? <ShareCard key={f.address} day={day} address={f.address} /> : null}
         <div className="sv-card">
           <h2>Hours of the day</h2>
           {hours ? (
@@ -147,8 +157,8 @@ export function ExposureReport({ x }: { x: ReturnType<typeof useExposure> }) {
           <h2>Trades it signed</h2>
           <p className="mt-1 text-[14px] text-soft">Read from token transfers and swap events. A trade that this page cannot recognise is missing here.</p>
           <ul className="sv-list sv-scroll mt-3" tabIndex={0} aria-label="Trades" data-testid="trades">
-            {f.trades.slice(0, LIST).map((t) => <li key={t.tx + t.token}><span><b className={t.side === "buy" ? "sv-up" : "sv-down"}>{t.side === "buy" ? "Bought" : "Sold"}</b> {amountOf(t)}<small>{t.eth ? `${Number(t.eth).toPrecision(3)} ETH went with it` : "for an amount in the transaction"}</small></span><span className="whitespace-nowrap text-right">{clockUtc(t.time)}<small><TxLink hash={t.tx} /></small></span></li>)}
-            {f.trades.length ? null : <li className="text-soft">{x.busy ? "None so far…" : "None that this page can recognise."}</li>}
+            {deals.slice(0, LIST).map((d) => <DealLine key={d.tx + d.main.token} d={d} />)}
+            {deals.length ? null : <li className="text-soft">{x.busy ? "None so far…" : "None that this page can recognise."}</li>}
           </ul>
         </div>
         <div className="sv-card">
@@ -186,5 +196,17 @@ export function ExposureReport({ x }: { x: ReturnType<typeof useExposure> }) {
 }
 export function ExposureTool() {
   const x = useExposure();
-  return <><ExposureForm x={x} light id="exposure-address" /><ExposureReport x={x} /></>;
+  const { check } = x;
+  const [given, setGiven] = useState("");
+  // An address typed on the home page arrives here in memory, never in the URL, where a server log would keep it.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const a = takeHanded();
+      if (!a) return;
+      setGiven(a);
+      void check(a);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [check]);
+  return <><ExposureForm key={given} x={x} light id="exposure-address" start={given} /><ExposureReport x={x} /></>;
 }

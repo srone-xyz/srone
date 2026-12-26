@@ -61,7 +61,7 @@ export function Ticket({ token, mode, setMode }: { token: TicketToken; mode: "pa
   const fee = real ? BigInt(relay.data?.fees?.[side] ?? 0) : 0n;
   // The relayer's fee is part of a buy and comes off the result of a sale.
   const swapped = side === "buy" ? (amount > fee ? amount - fee : 0n) : amount;
-  const quote = useQuote(token.address, side, swapped);
+  const quote = useQuote(token.address, side, token.refused ? 0n : swapped);
   const out = quote?.out ? BigInt(quote.out) : null;
   const gets = out === null ? null : side === "buy" ? out : out > fee ? out - fee : 0n;
   const least = gets === null ? 0n : (gets * BigInt(100 - slip)) / 100n;

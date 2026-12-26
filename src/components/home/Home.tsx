@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ExposureForm, ExposureReport, tradedTokens, useExposure } from "@/components/app/ExposureCheck";
+import { ExposureForm, ExposureReport, useExposure } from "@/components/app/ExposureCheck";
 import { useMarket, useNow, useReady, useRelay } from "@/components/app/hooks";
 import { priceText } from "@/components/app/parts";
 import { HashWord } from "@/components/home/HashWord";
 import { shortAddress } from "@/config/brand";
 import { RULES } from "@/config/contracts";
 import { compact, showAmount } from "@/lib/amount";
+import { dayOf } from "@/lib/deals";
 import type { Hex } from "@/lib/zk/spend";
 
 /* ---- first card: real notes of a throwaway key ---- */
@@ -131,8 +132,9 @@ export function ExposureHome() {
   const ready = useReady();
   const f = x.found;
   const hashes = useMemo(() => (f?.moves.length ? f.moves.map((m) => m.tx.slice(2)) : (market.data?.feed.map((t) => t.tx.slice(2)) ?? [])).join(""), [f, market.data]);
-  const facts: [string, string][] = f
-    ? [["Token movements", f.moves.length], ["Trades signed", f.trades.length], ["Tokens traded", tradedTokens(f)]].map(([a, n]) => [String(a), `${n}${f.cut ? "+" : ""}`])
+  const day = f ? dayOf(f, f.done === x.steps) : null;
+  const facts: [string, string][] = f && day
+    ? [["Token movements", f.moves.length], ["Trades signed", day.deals.length], ["Tokens traded", day.tokens]].map(([a, n]) => [String(a), `${n}${f.cut ? "+" : ""}`])
     : [["Every trade", "Public"], ["Every balance", "Public"], ["Every partner", "Public"]];
   return (
     <section className="sv-dark" id="exposure" data-pointer>

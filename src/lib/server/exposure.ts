@@ -1,6 +1,6 @@
 import "server-only";
 import { CHAIN } from "@/config/brand";
-import { IS_LOCAL } from "@/config/contracts";
+import { IS_LOCAL, MONEY } from "@/config/contracts";
 import { BUSY } from "@/lib/feeds/rpc-errors";
 import { Purse, Spent, unlessSpent } from "@/lib/feeds/purse";
 import { RpcError, TOO_LARGE, onLogNode, rpc, rpcBatch } from "@/lib/feeds/rpc";
@@ -94,7 +94,10 @@ async function namesOf(tokens: string[], node: string, mustAnswer: boolean, purs
     if (is && mustAnswer) throw e;
     return is;
   };
-  const parts = Array.from({ length: Math.ceil(tokens.length / NAMES.together) }, (_, i) => tokens.slice(i * NAMES.together, (i + 1) * NAMES.together));
+  // Money goes by its address, never by what a token says about itself.
+  for (const t of tokens) if (MONEY[t]) out.set(t, MONEY[t]);
+  const open = tokens.filter((t) => !out.has(t));
+  const parts = Array.from({ length: Math.ceil(open.length / NAMES.together) }, (_, i) => open.slice(i * NAMES.together, (i + 1) * NAMES.together));
   for (let i = 0; i < parts.length; i += 3)
     await Promise.all(
       parts.slice(i, i + 3).map((part) =>
@@ -264,7 +267,8 @@ async function findExamples() {
     if (!address || tried.has(address) || tried.size >= 14 || list.length >= 3) continue;
     tried.add(address);
     const e = await exposure(address, 0, null).catch(() => null);
-    if (e && !e.cut && e.trades.length) list.push({ address, symbol: e.trades[0].symbol, tx: f.tx });
+    const traded = e && !e.cut ? e.trades.find((t) => !MONEY[t.token]) : undefined;
+    if (traded) list.push({ address, symbol: traded.symbol, tx: f.tx });
   }
   if (list.length) examples = { at: Date.now(), list };
 }

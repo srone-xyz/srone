@@ -65,7 +65,7 @@ npm run deploy-local                                          # a local vault to
 
 26 December 2026, Node.js 25.8.2, Foundry 1.5.1, Noir 1.0.0-beta.22, macOS:
 
-- `npm run typecheck` exit code 0, `npm test` 132 of 132, `npm run build` with every route.
+- `npm run typecheck` exit code 0, `npm test` 137 of 137, `npm run build` with every route.
 - `nargo test` 23 of 23. `forge test --no-match-contract Fork` 52 of 52: 34 rules and attacks, 12 with real proofs, 5 on how fast a broken vault could be emptied, 1 random campaign of 9,000 calls.
 - On a copy of Robinhood Chain: fork suite 4 of 4 with five Pons tokens; `fork-cycle.mts` 23 of 23, once with an instant and once with a graduated token; `e2e-browser.mts` 41 of 41; `relayer-load.mts` 24 of 24 and, with `PART=abuse`, 9 of 9; `linking.mts` with forty simulated users; `verify-deployment` 41 of 41, and it noticed a false owner.
 - Deployment of all six contracts used 18,280,248 gas there. A trade uses about 4 million gas, a shared exit of three 9.8 million.

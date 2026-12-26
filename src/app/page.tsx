@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { TerminalBoard } from "@/components/app/TerminalBoard";
 import { EnterVisual, ExitBoard, ExposureHome, TwoSides } from "@/components/home/Home";
+import { HeroAsk } from "@/components/home/HeroAsk";
 import { CopyButton } from "@/components/site/CopyButton";
 import { MarkLight } from "@/components/site/Mark";
-import { BRAND, TOKEN } from "@/config/brand";
+import { BRAND, LAUNCHPAD, LOCK, TOKEN } from "@/config/brand";
 import { CTA } from "@/config/nav";
 import { HIDES, NO_FEE, RISK, SHORT_STATE } from "@/lib/copy";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
@@ -33,14 +34,16 @@ export default function Page() {
           <div className="sv-hero-copy">
             <h1 className="sv-lines" data-reveal><span><i>See the trade.</i></span><span><i>Not the trader.</i></span></h1>
             <p className="line">Pons tokens on Robinhood Chain, traded from one shared vault.</p>
-            <div className="sv-hero-row">
-              <span className="state">{SHORT_STATE()}</span>
-              <Link className="sv-go" href={CTA.href}>{CTA.label}</Link>
-            </div>
+            <HeroAsk />
             <div className="sv-hero-row !mt-4">
+              <Link className="sv-btn-line text-pink" href={CTA.href}>{CTA.label}</Link>
+              <span className="text-[15px] font-semibold">{SHORT_STATE()}</span>
+            </div>
+            <div className="sv-hero-row !mt-4 !gap-x-3.5 !gap-y-2 text-[14px]">
               <b className="font-display text-[20px]">{BRAND.symbol}</b>
-              <span className="sv-pill"><span className="sv-hash">{TOKEN.isLive ? BRAND.ca : "Contract address: to be announced"}</span>{TOKEN.isLive ? <CopyButton text={BRAND.ca} label="Copy" /> : null}</span>
-              <Link className="sv-btn-line !min-h-[35px] !py-1 text-pink" href="/#exposure">Check a wallet</Link>
+              <span className="sv-pill"><span className="sv-hash !text-[12px]">{TOKEN.isLive ? BRAND.ca : "Contract address: to be announced"}</span>{TOKEN.isLive ? <CopyButton text={BRAND.ca} label="Copy" /> : null}</span>
+              {TOKEN.isLive ? <a className="sv-link font-semibold" href={LAUNCHPAD.tokenUrl(BRAND.ca)} target="_blank" rel="noreferrer">View on {LAUNCHPAD.name}</a> : null}
+              {LOCK.live ? <Link className="sv-link font-semibold" href="/token#lock">Lock</Link> : null}
             </div>
           </div>
           <div className="sv-win"><TerminalBoard compact /></div>

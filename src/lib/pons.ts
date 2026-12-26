@@ -6,6 +6,7 @@ export const PONS_ABI = parseAbi([
   "function getLaunchedToken(address token) view returns (LaunchedToken)",
   "function hookOf(address token) view returns (address)",
 ]);
+export const CURVE_ABI = parseAbi(["function realQuoteReserve() view returns (uint256)", "function getReserves() view returns (uint256 quoteReserve, uint256 tokenReserve)", "function readyToGraduate() view returns (bool)"]);
 export const ERC20_ABI = parseAbi(["function symbol() view returns (string)", "function name() view returns (string)", "function decimals() view returns (uint8)", "function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)"]);
 export const QUOTER_ABI = parseAbi([
   "struct Key { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
@@ -16,11 +17,13 @@ export const TOPICS = {
   swap: "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
   transfer: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
   curveLaunch: "0x8d4aad4953d0ca700d468f3753aa14432d1b35b43ec6409f051fb6aa43a89607",
+  curveBuy: "0xec36bf571f136799e8dc0b0b8bea4b04d8bd3d43de838aab0d5fc21d4cbfc455",
+  curveSell: "0x8113d738abdcb6b38357e9d53a54a7157861a09031b453651f0fe7fe151f59df",
   instantLaunch: "0x842c5bda411a0e2bd89d5c6ff6127908991b5ace838b8ffea29341800846f331",
 } as const;
 
 export type Hex = `0x${string}`;
-export type Launch = { token: string; deployer: string; pairToken: string; poolFee: number; tickSpacing: number; creatorTaxBps: number; phase: number; exists: boolean };
+export type Launch = { token: string; deployer: string; pairToken: string; poolFee: number; tickSpacing: number; creatorTaxBps: number; phase: number; exists: boolean; curve?: string; graduationThreshold?: bigint };
 export type PoolKey = { currency0: Hex; currency1: Hex; fee: number; tickSpacing: number; hooks: Hex };
 const ZERO: Hex = "0x0000000000000000000000000000000000000000";
 
@@ -38,6 +41,15 @@ export function decodeCall<T>(abi: readonly unknown[], functionName: string, dat
 export function keyFrom(token: string, launch: Launch | null, hook: string | null): PoolKey | null {
   if (!launch?.exists || launch.token.toLowerCase() !== token.toLowerCase() || launch.pairToken !== ZERO || launch.phase !== 2 || !hook || hook === ZERO) return null;
   return { currency0: ZERO, currency1: token.toLowerCase() as Hex, fee: launch.poolFee, tickSpacing: launch.tickSpacing, hooks: hook.toLowerCase() as Hex };
+}
+/** The bonding curve of a launch that still trades there against ETH, or null. */
+export const curveOf = (launch: Launch | null): { address: Hex; goal: bigint } | null =>
+  launch?.exists && launch.phase === 0 && launch.pairToken === ZERO && launch.curve && launch.curve !== ZERO && launch.graduationThreshold ? { address: launch.curve.toLowerCase() as Hex, goal: launch.graduationThreshold } : null;
+export type Curve = { raised: number; goal: number; /** Sold out: the pool is being opened. */ full: boolean };
+/** How far a curve is. Null when it did not answer in full, so that no number is made up. */
+export function readCurve(goal: bigint, real: bigint | null, reserves: readonly [bigint, bigint] | null, full: boolean | null): { curve: Curve; price: number } | null {
+  if (real === null || full === null || !reserves || reserves[1] === 0n || goal === 0n) return null;
+  return { curve: { raised: Number(real) / 1e18, goal: Number(goal) / 1e18, full }, price: Number(reserves[0]) / Number(reserves[1]) };
 }
 /** Why the vault would refuse it, in words. */
 export function whyNot(launch: Launch | null): string {

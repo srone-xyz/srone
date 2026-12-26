@@ -29,6 +29,11 @@ export const PONS = {
   curveHook: "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044",
   quoter: "0x8dc178efb8111bb0973dd9d722ebeff267c98f94",
 } as const;
+/** The two tokens of this chain that count as money here. Only these addresses may carry these names; every other token that claims one goes by its address. */
+export const MONEY: Record<string, { symbol: string; decimals: number }> = {
+  "0x5fc5360d0400a0fd4f2af552add042d716f1d168": { symbol: "USDG", decimals: 6 },
+  "0x0bd7d308f8e1639fab988df18a8011f41eacad73": { symbol: "WETH", decimals: 18 },
+};
 /** Chainlink ETH / USD, 8 decimals. Only for dollar values on screen, never for a trade. */
 export const ETH_USD = "0x78f3556b67e17df817d51ef5a990cdaf09e8d3a9";
 

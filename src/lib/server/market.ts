@@ -1,12 +1,12 @@
 import "server-only";
-import { CHAIN } from "@/config/brand";
+import { BRAND, CHAIN, TOKEN } from "@/config/brand";
 import { ETH_USD, IS_LOCAL, PONS } from "@/config/contracts";
 import { onLogNode, rpc } from "@/lib/feeds/rpc";
 import { TooWide } from "@/lib/feeds/rpc-errors";
 import { plainName, plainSymbol } from "@/lib/exposurerules";
 import { unlessSpent, type Purse } from "@/lib/feeds/purse";
 import { multicall } from "@/lib/server/multicall";
-import { ERC20_ABI, PONS_ABI, QUOTER_ABI, TOPICS, candles, decodeCall, encodeCall, keyFrom, poolId, readSwap, whyNot, type Candle, type Hex, type Launch, type PoolKey, type Swap } from "@/lib/pons";
+import { CURVE_ABI, ERC20_ABI, PONS_ABI, QUOTER_ABI, TOPICS, candles, curveOf, decodeCall, encodeCall, keyFrom, poolId, readCurve, readSwap, whyNot, type Candle, type Curve, type Hex, type Launch, type PoolKey, type Swap } from "@/lib/pons";
 
 /*
  * Live data of Pons tokens, read from the chain only: launches from the two factories, trades from the Swap events of the Uniswap v4
@@ -100,7 +100,7 @@ async function readLaunches(head: number, node: string) {
 }
 
 /* ---- facts about one token ---- */
-export type TokenFacts = { address: string; /** A Pons factory made it, so its code is the plain token of Pons. */ launched: boolean; symbol: string; name: string; supply: number; key: PoolKey | null; refused: string | null; creatorTaxBps: number };
+export type TokenFacts = { address: string; /** A Pons factory made it, so its code is the plain token of Pons. */ launched: boolean; symbol: string; name: string; supply: number; key: PoolKey | null; /** Where it trades before it has a pool. */ onCurve: { address: Hex; goal: bigint } | null; refused: string | null; creatorTaxBps: number };
 type Launches = { onCurve: Launch; instant: Launch; hook: string | null };
 /** Asks the two factories, and nobody else: in one shared call a hostile token could use up the gas of the others or fail all of them. */
 async function launchesOf(tokens: string[], purse?: Purse, out = new Map<string, Launches>()): Promise<Map<string, Launches>> {
@@ -145,7 +145,7 @@ async function readFacts(tokens: string[]): Promise<Map<string, TokenFacts>> {
   const put = (t: string, f: TokenFacts) => facts.set(t, { at: Date.now(), f });
   // Only a token whose code came from Pons is asked for its name. Any other one goes by its address.
   const good = need.filter((t) => launches.get(t)!.onCurve.exists || launches.get(t)!.instant.exists);
-  for (const t of need) if (!good.includes(t)) put(t, { address: t, launched: false, symbol: plainSymbol(null, t), name: "Not a Pons token", supply: 0, key: null, refused: whyNot(null), creatorTaxBps: 0 });
+  for (const t of need) if (!good.includes(t)) put(t, { address: t, launched: false, symbol: plainSymbol(null, t), name: "Not a Pons token", supply: 0, key: null, onCurve: null, refused: whyNot(null), creatorTaxBps: 0 });
   for (const part of chunks(good, 40)) {
     const r = await multicall(part.flatMap((t) => [call(t, encodeCall(ERC20_ABI, "symbol")), call(t, encodeCall(ERC20_ABI, "name")), call(t, encodeCall(ERC20_ABI, "totalSupply")), call(t, encodeCall(ERC20_ABI, "decimals"))]));
     part.forEach((t, i) => {
@@ -159,7 +159,7 @@ async function readFacts(tokens: string[]): Promise<Map<string, TokenFacts>> {
       // Every amount on this site counts in 18 decimals. Pons makes no other tokens today.
       const fits = Number(decimals) === 18;
       const key = fits ? keyFrom(t, launch, onCurve.exists ? PONS.curveHook : hook) : null;
-      put(t, { address: t, launched: true, symbol: plainSymbol(decodeCall<string>(ERC20_ABI, "symbol", symbol), t), name: plainName(decodeCall<string>(ERC20_ABI, "name", name)), supply: Number(supply) / 10 ** Number(decimals), key, refused: key ? null : fits ? whyNot(launch) : "This token does not count in 18 decimals, so it cannot be shown or traded here.", creatorTaxBps: Number(launch.creatorTaxBps) });
+      put(t, { address: t, launched: true, symbol: plainSymbol(decodeCall<string>(ERC20_ABI, "symbol", symbol), t), name: plainName(decodeCall<string>(ERC20_ABI, "name", name)), supply: Number(supply) / 10 ** Number(decimals), key, onCurve: fits && onCurve.exists ? curveOf(onCurve) : null, refused: key ? null : fits ? whyNot(launch) : "This token does not count in 18 decimals, so it cannot be shown or traded here.", creatorTaxBps: Number(launch.creatorTaxBps) });
     });
   }
   return new Map(tokens.flatMap((t) => (facts.has(t) ? [[t, facts.get(t)!.f] as const] : [])));
@@ -175,7 +175,7 @@ export async function tokenFacts(token: string): Promise<TokenFacts | null> {
 const WINDOW = IS_LOCAL ? 1_500 : 9_000; // about a quarter of an hour
 const SHOWN = 24;
 export type Row = { address: string; symbol: string; name: string; price: number; change: number; volume: number; trades: number; cap: number; lastTx: string };
-export type Market = { at: number; block: number; minutes: number; ethUsd: number | null; rows: Row[]; feed: { tx: string; symbol: string; address: string; buy: boolean; eth: number; time: number }[] };
+export type Market = { at: number; block: number; minutes: number; ethUsd: number | null; /** The token of this project has a pool, so the terminal can open with it. */ own: boolean; rows: Row[]; feed: { tx: string; symbol: string; address: string; buy: boolean; eth: number; time: number }[] };
 
 const readMarket = () => onLogNode(marketFrom);
 async function marketFrom(node: string): Promise<Market> {
@@ -198,9 +198,10 @@ async function marketFrom(node: string): Promise<Market> {
     const last = s[s.length - 1];
     return [{ address: t, symbol: f.symbol, name: f.name, price: last.price, change: last.price / s[0].price - 1, volume: volume(s), trades: s.length, cap: last.price * f.supply, lastTx: last.tx }];
   });
+  const own = TOKEN.isLive ? await tokenFacts(BRAND.ca).then((f) => f?.key != null, () => false) : false;
   const shown = new Map(rows.map((r) => [r.address, r.symbol]));
   const feed = [...per].flatMap(([t, s]) => (shown.has(t) ? s.map((x) => ({ tx: x.tx, symbol: shown.get(t)!, address: t, buy: x.buy, eth: x.eth, time: time(x.block), block: x.block })) : [])).sort((a, b) => b.block - a.block).slice(0, 30).map(({ block: _, ...x }) => x);
-  return { at: Date.now(), block: c.safe, minutes: Math.round((WINDOW * c.perBlock) / 60), ethUsd: await ethUsd(), rows, feed };
+  return { at: Date.now(), block: c.safe, minutes: Math.round((WINDOW * c.perBlock) / 60), ethUsd: await ethUsd(), own, rows, feed };
 }
 
 /** Old data for at most five minutes when the chain does not answer; the page shows its age. */
@@ -221,7 +222,7 @@ export async function getMarket(): Promise<Market> {
 /** Blocks and candle length per range. */
 export const RANGES = { "1h": [30_600, 60], "6h": [183_600, 300], "1d": [734_000, 1200] } as const;
 export type Range = keyof typeof RANGES;
-export type TokenView = { token: Omit<TokenFacts, "key">; pool: string | null; price: number | null; candles: Candle[]; trades: (Swap & { time: number })[]; cut: boolean; ethUsd: number | null; at: number };
+export type TokenView = { token: Omit<TokenFacts, "key" | "onCurve">; pool: string | null; /** Set while the token still trades on its bonding curve. */ curve: Curve | null; price: number | null; candles: Candle[]; trades: (Swap & { time: number })[]; cut: boolean; ethUsd: number | null; at: number };
 const views = new Map<string, { at: number; v: Promise<TokenView> }>();
 
 export function tokenView(address: string, range: Range): Promise<TokenView | null> {
@@ -235,12 +236,20 @@ export function tokenView(address: string, range: Range): Promise<TokenView | nu
   return v;
 }
 
+/** The curve was made by the Pons factory, so its code is known and it may share a call. */
+async function curveNow({ address, goal }: { address: Hex; goal: bigint }) {
+  const r = await multicall(["realQuoteReserve", "getReserves", "readyToGraduate"].map((fn) => call(address, encodeCall(CURVE_ABI, fn))));
+  return readCurve(goal, decodeCall<bigint>(CURVE_ABI, "realQuoteReserve", r[0]), decodeCall<readonly [bigint, bigint]>(CURVE_ABI, "getReserves", r[1]), decodeCall<boolean>(CURVE_ABI, "readyToGraduate", r[2]));
+}
 const readView = (address: string, range: Range) => onLogNode((node) => viewFrom(address, range, node));
 async function viewFrom(address: string, range: Range, node: string): Promise<TokenView | null> {
   const f = await tokenFacts(address);
   if (!f) return null;
-  const { key, ...token } = f;
-  if (!key) return { token, pool: null, price: null, candles: [], trades: [], cut: false, ethUsd: await ethUsd(), at: Date.now() };
+  const { key, onCurve, ...token } = f;
+  if (!key) {
+    const c = onCurve ? await curveNow(onCurve) : null;
+    return { token, pool: null, curve: c?.curve ?? null, price: c?.price ?? null, candles: [], trades: [], cut: false, ethUsd: await ethUsd(), at: Date.now() };
+  }
   const c = await readClock(node);
   const [blocks, step] = RANGES[range];
   const id = poolId(key);
@@ -262,7 +271,7 @@ async function viewFrom(address: string, range: Range, node: string): Promise<To
     const q = await quote(key, true, 10n ** 15n).catch(() => null);
     if (q) price = 0.001 / (Number(q) / 1e18);
   }
-  return { token, pool: id, price, candles: candles(swaps, time, step).slice(-160), trades: swaps.slice(-20).reverse().map((s) => ({ ...s, time: time(s.block) })), cut, ethUsd: await ethUsd(), at: Date.now() };
+  return { token, pool: id, curve: null, price, candles: candles(swaps, time, step).slice(-160), trades: swaps.slice(-20).reverse().map((s) => ({ ...s, time: time(s.block) })), cut, ethUsd: await ethUsd(), at: Date.now() };
 }
 
 /** What the pool pays right now for `amount`, fees and hook included. Asked from Uniswap's own quoter. */

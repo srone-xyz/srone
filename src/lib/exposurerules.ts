@@ -12,8 +12,8 @@ export type EventLog = { address: string; topics: string[]; data: string };
 export type WalletLog = EventLog & { blockNumber: string; transactionHash: string; logIndex: string; blockTimestamp?: string };
 export type TxFacts = { from: string; value: bigint; logs: EventLog[] };
 
-/** Swap events of Uniswap v3 and v2 pools. Those of v4 come from one contract, the PoolManager. */
-const POOL_SWAPS = new Set(["0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67", "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"]);
+/** Swap events of Uniswap v3 and v2 pools, and the buys and sales on a bonding curve of Pons. Those of v4 come from one contract, the PoolManager. */
+const POOL_SWAPS = new Set<string>([TOPICS.curveBuy, TOPICS.curveSell, "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67", "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"]);
 const low = (s: string | undefined) => (s ?? "").toLowerCase();
 /** Four topics would be a collectible. */
 export const isTransfer = (l: EventLog) => l.topics.length === 3 && low(l.topics[0]) === TOPICS.transfer && l.data.length === 66;
